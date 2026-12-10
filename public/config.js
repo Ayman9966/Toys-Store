@@ -1,8 +1,1 @@
-window.STORE_CONFIG = {
-  "brand": "Toy Store",
-  "whatsapp": "201096244299",
-  "currency": "ج.م",
-  "orderMessage": "هل الطلب متاح للاستلام؟",
-  "location": "",
-  "whatsappEnabled": true
-};
+window.STORE_CONFIG = { brand: 'tinytoys.', whatsapp: '', currency: 'ج.م', whatsappEnabled: true, orderMessage: 'هل الطلب متاح للاستلام؟', location: '' };

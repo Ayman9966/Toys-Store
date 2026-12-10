@@ -80,7 +80,14 @@ const ADMIN = String.raw`<!doctype html>
 
     /* Compact dashboard: constrain grid min-content sizes instead of clipping page. */
     :root{--radius:14px;font-size:14px}body{overflow-x:visible}main{width:100%;max-width:1100px;padding:18px 16px 130px} .topbar{flex-direction:row;align-items:center;margin-bottom:12px;flex-wrap:wrap}h1{font-size:24px;letter-spacing:0}.lead{font-size:12px;margin-top:3px}.stack{grid-template-columns:minmax(0,1fr);gap:10px}.card{min-width:0;padding:15px;box-shadow:none}.card h2,dialog h2{font-size:17px;margin:0 0 10px}.grid2{gap:10px 16px}.grid2>*{min-width:0}label{font-size:13px}input:not([type=checkbox]):not([type=file]),textarea,select{min-width:0;max-width:100%;min-height:36px;padding:7px 10px;border-radius:9px;margin-top:5px}input[type=file]{max-width:100%;font:inherit}textarea{min-height:120px}button{min-height:36px;border-radius:9px;padding:7px 12px;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.stats>div{background:white;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:12px}.stats b{display:block;font-size:22px;color:var(--ink)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{background:white;color:var(--accent);border:1px solid var(--line)}.tabs button.active{background:var(--accent);color:white}.productlist{margin-top:8px}.productrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.productrow:last-child{border:0}.productrow strong,.productrow small{display:block;overflow-wrap:anywhere}.productrow small{color:var(--muted);font-size:12px}.productrow .actions{gap:5px}.productrow .actions button{padding:6px 10px}.publish-box{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,1100px);z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;border-radius:14px 14px 0 0;box-shadow:0 -4px 24px #30283f10;padding:10px 15px max(10px,env(safe-area-inset-bottom))}.publish-box button{min-width:0;width:auto}.publish-box .status{grid-column:1/-1;margin:0;min-height:0;font-size:12px;overflow-wrap:anywhere}.status{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;min-height:0}dialog{width:min(560px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink)}dialog::backdrop{background:#30283f65}[hidden]{display:none!important}button:focus-visible{outline:2px solid #9275bb;outline-offset:2px}@media(max-width:600px){main{padding:12px 10px 145px}.card{padding:12px}.grid2{grid-template-columns:minmax(0,1fr)}.productrow{grid-template-columns:minmax(0,1fr) auto;gap:6px}.productrow .actions{grid-column:1/-1}.publish-box{width:100%}.stats>div{padding:8px}.topbar h1{font-size:20px}input:not([type=checkbox]):not([type=file]),textarea{font-size:16px}.tabs button{flex:1 1 auto}} 
-  </style>
+  
+/* Mobile focus zoom fix: keep pinch zoom accessible. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}
+@media (max-width: 768px), (hover: none) and (pointer: coarse){
+  input,select,textarea{font-size:16px!important}
+}
+</style>
 </head>
 <body>
   <main>
@@ -409,7 +416,14 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
 </body>
 </html>`;
 
-const LOGIN = String.raw`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TinyToys Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f5fa;color:#30283f;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;padding:20px}main{width:min(100%,390px);background:white;border:1px solid #e7e0ef;border-radius:24px;padding:30px}h1{text-align:center;color:#7662a0}p{color:#746585}input,button{width:100%;font:inherit;padding:14px;border-radius:12px;margin:8px 0}input{border:1px solid #ded7e8}button{background:#7662a0;color:white;border:0;cursor:pointer}small{color:#746585}.error{color:#a22645}</style><main><h1>tinytoys.</h1><h2>لوحة الإدارة 🔒</h2><p>ادخل كلمة المرور الخاصة بالمتجر.</p>__ERROR__<form method="post" action="/api/admin?action=login"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required maxlength="512" autofocus><button>تسجيل الدخول</button></form><small>دخول الإدارة فقط</small></main></html>`;
+const LOGIN = String.raw`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TinyToys Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f5fa;color:#30283f;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;padding:20px}main{width:min(100%,390px);background:white;border:1px solid #e7e0ef;border-radius:24px;padding:30px}h1{text-align:center;color:#7662a0}p{color:#746585}input,button{width:100%;font:inherit;padding:14px;border-radius:12px;margin:8px 0}input{border:1px solid #ded7e8}button{background:#7662a0;color:white;border:0;cursor:pointer}small{color:#746585}.error{color:#a22645}
+/* Mobile focus zoom fix: keep pinch zoom accessible. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}
+@media (max-width: 768px), (hover: none) and (pointer: coarse){
+  input,select,textarea{font-size:16px!important}
+}
+</style><main><h1>tinytoys.</h1><h2>لوحة الإدارة 🔒</h2><p>ادخل كلمة المرور الخاصة بالمتجر.</p>__ERROR__<form method="post" action="/api/admin?action=login"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required maxlength="512" autofocus><button>تسجيل الدخول</button></form><small>دخول الإدارة فقط</small></main></html>`;
 
 const enc = new TextEncoder();
 const headers = {
