@@ -12,3 +12,5 @@ Keep ADMIN_PASSWORD and ADMIN_SESSION_SECRET. Add GITHUB_TOKEN (fine-grained PAT
 
 
 V3.7 SEO: npm run build creates dist, with metadata, sitemap, product share pages and robots.txt. Set SITE_URL to the production origin if it changes. Keep Output Directory dist, Build Command npm run build. Do not overwrite real public/products.csv, public/config.js or product images during updates. Submit sitemap.xml in Google Search Console. Google indexing is not guaranteed.
+
+V3.8: Compact admin with tabs, product search, edit dialog and persistent publish bar. Keep your live public/products.csv, public/config.js and public/images when updating.

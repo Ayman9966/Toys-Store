@@ -77,22 +77,26 @@ const ADMIN = String.raw`<!doctype html>
     .inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .count{font-size:13px;color:var(--muted)}
     @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.publish-box button{width:100%}}
+
+    /* Compact dashboard: constrain grid min-content sizes instead of clipping page. */
+    :root{--radius:14px;font-size:14px}body{overflow-x:visible}main{width:100%;max-width:1100px;padding:18px 16px 130px} .topbar{flex-direction:row;align-items:center;margin-bottom:12px;flex-wrap:wrap}h1{font-size:24px;letter-spacing:0}.lead{font-size:12px;margin-top:3px}.stack{grid-template-columns:minmax(0,1fr);gap:10px}.card{min-width:0;padding:15px;box-shadow:none}.card h2,dialog h2{font-size:17px;margin:0 0 10px}.grid2{gap:10px 16px}.grid2>*{min-width:0}label{font-size:13px}input:not([type=checkbox]):not([type=file]),textarea,select{min-width:0;max-width:100%;min-height:36px;padding:7px 10px;border-radius:9px;margin-top:5px}input[type=file]{max-width:100%;font:inherit}textarea{min-height:120px}button{min-height:36px;border-radius:9px;padding:7px 12px;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.stats>div{background:white;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:12px}.stats b{display:block;font-size:22px;color:var(--ink)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{background:white;color:var(--accent);border:1px solid var(--line)}.tabs button.active{background:var(--accent);color:white}.productlist{margin-top:8px}.productrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.productrow:last-child{border:0}.productrow strong,.productrow small{display:block;overflow-wrap:anywhere}.productrow small{color:var(--muted);font-size:12px}.productrow .actions{gap:5px}.productrow .actions button{padding:6px 10px}.publish-box{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,1100px);z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;border-radius:14px 14px 0 0;box-shadow:0 -4px 24px #30283f10;padding:10px 15px max(10px,env(safe-area-inset-bottom))}.publish-box button{min-width:0;width:auto}.publish-box .status{grid-column:1/-1;margin:0;min-height:0;font-size:12px;overflow-wrap:anywhere}.status{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;min-height:0}dialog{width:min(560px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink)}dialog::backdrop{background:#30283f65}[hidden]{display:none!important}button:focus-visible{outline:2px solid #9275bb;outline-offset:2px}@media(max-width:600px){main{padding:12px 10px 145px}.card{padding:12px}.grid2{grid-template-columns:minmax(0,1fr)}.productrow{grid-template-columns:minmax(0,1fr) auto;gap:6px}.productrow .actions{grid-column:1/-1}.publish-box{width:100%}.stats>div{padding:8px}.topbar h1{font-size:20px}input:not([type=checkbox]):not([type=file]),textarea{font-size:16px}.tabs button{flex:1 1 auto}} 
   </style>
 </head>
 <body>
   <main>
     <div class="topbar">
       <div>
-        <h1>tinytoys. Manager</h1>
-        <p class="lead">لوحة إدارة سريعة للبازار — عدّل المنتجات والإعدادات والصور، ثم اضغط <strong>حفظ ونشر</strong>. ما عدناش محتاجين تنزيل ملفات يدوي طالما الحفظ المباشر شغال.</p>
+        <h1 id="storetitle">Store Manager</h1>
+        <p class="lead">إدارة المنتجات وإعدادات المتجر</p>
       </div>
       <form method="post" action="/api/admin?action=logout">
         <button type="submit" class="secondary">تسجيل الخروج</button>
       </form>
     </div>
 
-    <div class="stack">
-      <section class="card">
+    <div class="stats"><div>المنتجات <b id="statall">0</b></div><div>متوفر <b id="statavailable">0</b></div><div>غير متوفر <b id="statunavailable">0</b></div></div>
+<nav class="tabs" aria-label="أقسام الإدارة"><button type="button" data-tab="products">المنتجات</button><button type="button" data-tab="import">استيراد CSV</button><button type="button" data-tab="images">الصور</button><button type="button" data-tab="settings">الإعدادات</button></nav><div class="stack">
+      <section class="card panel" data-panel="settings" hidden>
         <h2>إعدادات المتجر والواتساب</h2>
         <div class="grid2">
           <label>اسم المتجر
@@ -113,7 +117,7 @@ const ADMIN = String.raw`<!doctype html>
         <p id="configstatus" class="status info" role="status"></p>
       </section>
 
-      <section class="card">
+      <section class="card panel" data-panel="import" hidden>
         <h2>استيراد المنتجات</h2>
         <div class="grid2">
           <label>استيراد ملف CSV
@@ -122,7 +126,7 @@ const ADMIN = String.raw`<!doctype html>
           </label>
           <div class="inline" style="align-items:end;justify-content:flex-start">
             <button id="parse" type="button">استيراد ومعاينة</button>
-            <button id="blank" type="button" class="secondary">إضافة منتج جديد</button>
+            
           </div>
         </div>
         <label>أو الصق البيانات من Excel مع صف العناوين
@@ -133,10 +137,10 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
         <p id="errors" class="status" role="status"></p>
       </section>
 
-      <section class="card">
+      <section class="card panel" data-panel="products">
         <div class="inline" style="justify-content:space-between">
           <h2 style="margin:0">المنتجات</h2>
-          <div class="count" id="count"></div>
+          <div class="count" id="count"></div><button id="blank" type="button">+ إضافة منتج</button>
         </div>
         <div class="inline" style="margin-bottom:12px">
           <label style="margin:0">تعديل كل الأسعار بنسبة مئوية
@@ -144,19 +148,11 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
           </label>
           <button id="bulk" type="button" class="secondary">تطبيق النسبة</button>
         </div>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>الكود</th><th>الاسم</th><th>التصنيف</th><th>السعر</th><th>السعر القديم</th><th>الصورة</th><th>الوصف</th><th>أقل عمر</th><th>أكبر عمر</th><th>صور إضافية ( | )</th><th>متاح</th><th>إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
+        <input id="productsearch" type="search" placeholder="بحث بالاسم أو الكود أو التصنيف" aria-label="بحث المنتجات">
+        <div id="rows" class="productlist"></div>
       </section>
 
-      <section class="card">
+      <section class="card panel" data-panel="images" hidden>
         <h2>رفع الصور</h2>
         <div class="grid2">
           <label>اختار صور المنتجات
@@ -173,14 +169,14 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
         </div>
       </section>
 
-      <section class="card publish-box">
-        <h2>حفظ ونشر المتجر</h2>
-        <p class="muted" style="margin:0">زر واحد فقط هيحفظ الإعدادات والمنتجات والصور على GitHub، وبعدها Vercel هيعمل نشر تلقائي.</p>
+      <section class="card publish-box" aria-label="حفظ التعديلات">
+        
+        <span id="dirtylabel" class="muted">جاري التحميل…</span>
         <button id="publish" type="button" disabled>حفظ ونشر جميع التعديلات</button>
         <p id="publishstatus" class="status info" role="status" aria-live="polite"></p>
       </section>
     </div>
-  </main>
+  </main><dialog id="editdialog"><form id="editform"><div class="inline" style="justify-content:space-between"><h2>بيانات المنتج</h2><button type="button" class="secondary" id="editcancel">إغلاق</button></div><div id="editfields" class="grid2"></div><p id="editerror" class="status error"></p><button type="submit">تطبيق التعديل</button></form></dialog>
 
   <script src="/config.js"></script>
   <script src="/csv.js"></script>
@@ -204,6 +200,9 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
 
     function updateCounters() {
       $('count').textContent = products.length + ' منتجات';
+      $('statall').textContent=products.length;$('statavailable').textContent=products.filter(p=>p.available).length;$('statunavailable').textContent=products.filter(p=>!p.available).length;
+      $('storetitle').textContent=($('brand').value.trim()||'Toys Store')+' · Manager';
+      $('dirtylabel').textContent=!ready?'جاري تحميل البيانات…':countDirty()?'تعديلات غير محفوظة':'لا توجد تعديلات معلقة';
       $('imgcount').textContent = pending.size + ' صور جاهزة للنشر';
       $('pendingcount').textContent = countDirty() + ' تعديل محلي';
     }
@@ -219,54 +218,23 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
       return value === '' ? '' : value;
     }
 
-    function show() {
-      const rows = $('rows');
-      rows.replaceChildren();
-      products.forEach((p, i) => {
-        const tr = document.createElement('tr');
-        for (const key of fields) {
-          const td = document.createElement('td');
-          const input = document.createElement('input');
-          input.value = p[key] ?? '';
-          input.setAttribute('aria-label', key + ' ' + (i + 1));
-          if (key === 'price' || key === 'oldPrice' || key === 'minAge' || key === 'maxAge') {
-            input.type = 'number';
-            input.min = '0';
-            input.step = 'any';
-          }
-          input.oninput = () => {
-            p[key] = normalizeEmpty(input.value);
-            updateCounters();
-          };
-          td.append(input);
-          tr.append(td);
-        }
-        const avail = document.createElement('td');
-        const check = document.createElement('input');
-        check.type = 'checkbox';
-        check.checked = !!p.available;
-        check.onchange = () => { p.available = check.checked; updateCounters(); };
-        avail.append(check);
-        tr.append(avail);
-
-        const action = document.createElement('td');
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'ghost danger';
-        del.textContent = 'حذف';
-        del.onclick = () => { products.splice(i, 1); show(); updateCounters(); };
-        action.append(del);
-        tr.append(action);
-        rows.append(tr);
-      });
-      updateCounters();
-    }
+    const names={id:'الكود',name:'اسم المنتج',category:'التصنيف',price:'السعر',oldPrice:'السعر القديم',image:'الصورة أو الرابط',description:'الوصف',minAge:'أقل عمر',maxAge:'أكبر عمر',gallery:'صور إضافية ( | )'};
+    let editing=null;
+    function switchTab(name){document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);b.setAttribute('aria-pressed',String(b.dataset.tab===name));});}
+    document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+    switchTab('products');
+    function openEditor(product){if(!ready||working)return; editing=product;const draft=product||{id:nextId(),name:'',category:'أخرى',price:'',available:true};const holder=$('editfields');holder.replaceChildren();for(const key of fields){const label=document.createElement('label');label.textContent=names[key];const input=document.createElement('input');input.name=key;input.value=draft[key]??'';if(['price','oldPrice','minAge','maxAge'].includes(key)){input.type='number';input.min='0';input.step='any';}if(['id','name','price'].includes(key))input.required=true;label.append(input);holder.append(label);}const label=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.name='available';c.checked=!!draft.available;label.append(c,document.createTextNode(' متاح للبيع'));holder.append(label);$('editerror').textContent='';$('editdialog').showModal();}
+    function nextId(){let i=1;while(products.some(p=>p.id==='T'+String(i).padStart(3,'0')))i++;return 'T'+String(i).padStart(3,'0');}
+    $('editcancel').onclick=()=>$('editdialog').close();
+    $('editform').onsubmit=e=>{e.preventDefault();const form=new FormData(e.currentTarget);const draft={};for(const key of fields)draft[key]=String(form.get(key)||'').trim();draft.available=form.has('available');const test=products.map(p=>p===editing?draft:p);if(!editing)test.push(draft);const result=TinyCSV.validate(TinyCSV.encode(test));if(result.errors.length){$('editerror').textContent=result.errors.join('؛ ');return;}products=result.products;$('editdialog').close();show();};
+    function show(){const rows=$('rows');rows.replaceChildren();const q=$('productsearch').value.trim().toLowerCase();for(const p of products){if(![p.id,p.name,p.category].join(' ').toLowerCase().includes(q))continue;const row=document.createElement('article');row.className='productrow';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p.name||'منتج بدون اسم';const sub=document.createElement('small');sub.textContent=p.id+' · '+p.category+' · '+(p.available?'متوفر':'غير متوفر');info.append(title,sub);const price=document.createElement('b');price.textContent=p.price+' ج.م';const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='تعديل';edit.onclick=()=>openEditor(p);const del=document.createElement('button');del.type='button';del.className='ghost danger';del.textContent='حذف';del.onclick=()=>{if(!ready||working)return;if(confirm('حذف '+p.name+'؟')){products=products.filter(x=>x!==p);show();}};actions.append(edit,del);row.append(info,price,actions);rows.append(row);}if(!rows.children.length)rows.textContent='لا توجد منتجات مطابقة.';updateCounters();}
+    $('productsearch').oninput=show;
 
     function parse() {
       try {
         const result = TinyCSV.validate($('source').value);
-        products = result.products;
         failed = !!result.errors.length;
+        if(!failed) products = result.products;
         setStatus('errors', result.errors.join('\n'), failed ? 'error' : 'success');
         if (!failed && products.length) setStatus('errors', 'تم استيراد البيانات بنجاح ويمكنك تعديلها الآن.', 'success');
         show();
@@ -334,20 +302,14 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
       }
     }
 
-    $('parse').onclick = parse;
+    $('parse').onclick = () => {if(ready&&!working&&confirm('استبدال قائمة المنتجات بالبيانات المستوردة؟')){parse();if(!failed)switchTab('products');}};
     $('file').onchange = async (e) => {
       if (!e.target.files[0]) return;
       $('source').value = await e.target.files[0].text();
-      parse();
+      setStatus('errors','الملف جاهز. اضغط استيراد ومعاينة لتأكيد الاستبدال.','info');
     };
 
-    $('blank').onclick = () => {
-      let i = 1;
-      while (products.some((p) => p.id === 'T' + String(i).padStart(3,'0'))) i++;
-      products.push({ id:'T' + String(i).padStart(3,'0'), name:'', category:'أخرى', price:'', oldPrice:'', image:'', description:'', minAge:'', maxAge:'', gallery:'', available:true });
-      show();
-      updateCounters();
-    };
+    $('blank').onclick = () => openEditor(null);
 
     $('bulk').onclick = () => {
       const n = Number($('percent').value);
@@ -414,6 +376,7 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
         const csv = TinyCSV.encode(products);
         const validated = TinyCSV.validate(csv);
         if (validated.errors.length) throw Error(validated.errors.join('؛ '));
+        if(!validated.products.length&&!confirm('نشر متجر بدون منتجات؟'))return;
         const config = currentConfig();
         const images = [];
         for (const [name, blob] of pending) {
@@ -440,6 +403,7 @@ T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
     };
 
     for(const id of ['brand','whatsapp','ordermessage','location','waenabled']) $(id).addEventListener('input',updateCounters);
+    window.addEventListener('beforeunload',e=>{if(ready&&countDirty()){e.preventDefault();e.returnValue='';}});
     load();
   </script>
 </body>

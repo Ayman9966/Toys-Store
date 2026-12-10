@@ -11,8 +11,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
 const pathFor=p=>'/p/'+Buffer.from(p.id).toString('hex')+'.html';
 const image=p=>{if(!p?.image)return origin+'/images/social-preview.jpg';if(/^https?:\/\//i.test(p.image))return p.image;if(/^[\w.-]+(?:\/[\w.-]+)*$/.test(p.image)&&!p.image.includes('..'))return origin+'/images/'+p.image.replace(/^images\//,'');return origin+'/images/social-preview.jpg'};
-const desc=`اكتشف ألعاب الأطفال والهدايا في ${brand}. تصفح الصور والأسعار، اختار هديتك${cfg.location?' واستلم من '+cfg.location:''}.`;
-const title=`${brand} | ألعاب أطفال وهدايا البازار`;
+const desc=`اكتشف ألعاب الأطفال والهدايا في ${brand}. تصفح الصور والأسعار واختار الهدية المناسبة لطفلك بسهولة.`;
+const title=`${brand} | ألعاب أطفال وهدايا`;
 const html=await fs.readFile('public/index.html','utf8');
 await fs.rm('dist',{recursive:true,force:true});await fs.cp('public','dist',{recursive:true});await fs.mkdir('dist/p',{recursive:true});
 const tags=(t,d,url,img,type,structured)=>`<base href="/"><link rel="canonical" href="${esc(url)}"><link rel="icon" type="image/png" href="/images/favicon.png"><link rel="apple-touch-icon" href="/images/favicon.png"><meta name="description" content="${esc(d)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="${type}"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brand)}"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(img)}"><script type="application/ld+json">${json(structured)}</script>`;
