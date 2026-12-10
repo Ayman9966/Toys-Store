@@ -1,6 +1,9 @@
 {
   "name": "tinytoys",
-  "version": "3.5.0",
+  "version": "3.7.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
 }

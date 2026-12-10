@@ -1,14 +1,551 @@
 import { snapshot, publish } from '../lib/publish.mjs';
-const ADMIN = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TinyToys Product Editor</title><style>*{box-sizing:border-box}body{font:16px system-ui,Tahoma,sans-serif;background:#f7f5fa;color:#30283f;margin:0}main{max-width:1000px;margin:auto;padding:25px}section{background:white;border-radius:18px;padding:20px;margin:15px 0}h1{margin:0}button,input,textarea{font:inherit}button{background:#7662a0;color:white;border:0;padding:11px 15px;border-radius:10px;cursor:pointer;margin:4px}button:disabled{opacity:.4}textarea{width:100%;height:190px;direction:ltr;border:1px solid #ddd;border-radius:12px;padding:12px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #eee;text-align:right}td input{width:100%;min-width:75px;border:1px solid #ddd;border-radius:6px;padding:5px}td input[type=checkbox]{min-width:0}#errors{color:#a22645;white-space:pre-wrap}.scroll{overflow:auto}small{color:#796d88}label{display:block;margin:8px 0}\n:root{color-scheme:light;--accent:#7662a0;--ink:#30283f;--muted:#796d88;--line:#e7e0ef}body{background:#f7f5fa;font-size:15px}main{max-width:1180px;padding:28px 20px}section{border:1px solid var(--line);padding:24px;box-shadow:0 4px 20px #30283f06}h1{font-size:28px}h2{font-size:20px;margin:0 0 20px}p{line-height:1.7}label{font-weight:600;color:var(--ink);margin:12px 0}input:not([type=checkbox]),textarea{display:block;width:100%;padding:11px 12px;border:1px solid #dcd5e7;border-radius:10px;background:#fff;color:var(--ink);margin-top:6px;min-height:42px}input:focus,textarea:focus{outline:2px solid #b8a7db;outline-offset:1px}input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle}button{margin:8px 0 8px 8px;min-height:42px;font-weight:600}button:hover{background:#64518d}section:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}section:first-of-type h2,section:first-of-type small,section:first-of-type p{grid-column:1/-1}section:first-of-type label{margin:0}section:first-of-type button{justify-self:start}section:first-of-type label:nth-of-type(3){grid-column:1/-1}table{min-width:1150px}th{background:#f3eff8;white-space:nowrap}td input:not([type=checkbox]){min-width:100px;padding:8px}td:nth-child(2) input{min-width:180px}td:nth-child(6) input,td:nth-child(7) input{min-width:180px}.scroll{border:1px solid var(--line);border-radius:12px}#percent{max-width:180px}small{display:block;line-height:1.6}#downloads a{color:var(--accent)}@media(max-width:600px){main{padding:16px 12px}section{padding:16px}section:first-of-type{grid-template-columns:1fr}h1{font-size:24px}h2{font-size:18px}button{max-width:100%}}\n</style></head><body><main><form method=\"post\" action=\"/api/admin?action=logout\" style=\"text-align:left\"><button type=\"submit\">تسجيل الخروج</button></form><h1>tinytoys. Manager</h1><p>إدارة المنتجات بالجملة — بدون قاعدة بيانات. عدّل المنتجات والإعدادات ثم اضغط حفظ ونشر.</p><section><h2>إعدادات المتجر والواتساب</h2><label>اسم المتجر <input id=\"brand\" type=\"text\"></label><label>رقم واتساب (مثال: 201012345678) <input id=\"whatsapp\" type=\"tel\" dir=\"ltr\"></label><label><input id=\"waenabled\" type=\"checkbox\"> تفعيل الطلب عبر واتساب</label><label>رسالة الطلب <input id=\"ordermessage\" type=\"text\"></label><label>مكان البازار <input id=\"location\" type=\"text\"></label><button id=\"saveconfig\">تحميل config.js</button><p id=\"configstatus\" role=\"status\"></p><small>الرقم سيكون عاماً للعملاء.</small></section><section><label>استيراد ملف CSV <input type=\"file\" id=\"file\" accept=\".csv,text/csv,.tsv\"></label><p>أو الصق البيانات من Excel مع صف العناوين. احفظ ملف Excel بصيغة CSV UTF-8 للاستيراد.</p><textarea id=\"source\" spellcheck=\"false\">ID,Name,Category,Price,OldPrice,Image,Available\nT001,عربية ريموت,عربيات,150,180,T001.svg,TRUE\nT002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea><button id=\"parse\">استيراد ومعاينة</button><button id=\"blank\">إضافة منتج</button><p id=\"errors\" role=\"status\"></p></section><section><h2>معاينة وتعديل المنتجات</h2><p id=\"count\"></p><div class=\"scroll\"><table><thead><tr><th>الكود</th><th>الاسم</th><th>التصنيف</th><th>السعر</th><th>السعر القديم</th><th>الصورة</th><th>الوصف</th><th>أقل عمر</th><th>أكبر عمر</th><th>صور إضافية ( | )</th><th>متاح</th><th></th></tr></thead><tbody id=\"rows\"></tbody></table></div><label>تعديل كل الأسعار بنسبة مئوية <input id=\"percent\" type=\"number\" value=\"0\" step=\"any\"></label><button id=\"bulk\">تطبيق النسبة</button></section><section><h2>الصور والتصدير</h2><p>اختار صور باسم كود اللعبة (T001.jpg مثلاً). سيتم ربطها بالمنتجات وضغطها إلى WebP. سيتم نشر الصور مع باقي التعديلات.</p><label>اختيار الصور دفعة واحدة <input id=\"images\" type=\"file\" accept=\"image/*\" multiple></label><p id=\"imgstatus\" role=\"status\"></p><div id=\"downloads\"></div><button id=\"export\">تحميل products.csv</button><small>يمكن تنزيل نسخة احتياطية أو نشر جميع التعديلات مباشرة.</small></section><section><h2>حفظ ونشر المتجر</h2><button id=\"publish\" disabled>حفظ ونشر جميع التعديلات</button><p id=\"publishstatus\" role=\"status\" aria-live=\"polite\"></p><small>يتم تحديث GitHub ثم يبدأ Vercel النشر. لا تغلق الصفحة أثناء الحفظ.</small></section></main><script src=\"/config.js\"></script><script src=\"/csv.js\"></script><script>\nconst $=id=>document.getElementById(id);let products=[],failed=false,ready=false,working=false;const pending=new Map();const fields=['id','name','category','price','oldPrice','image','description','minAge','maxAge','gallery'];function show(){ $('rows').replaceChildren();$('count').textContent=products.length+' منتجات';products.forEach((p,i)=>{let tr=document.createElement('tr');for(const key of fields){let td=document.createElement('td'),input=document.createElement('input');input.value=p[key]??'';input.setAttribute('aria-label',key+' '+(i+1));if(key==='price'||key==='oldPrice'){input.type='number';input.min='0';input.step='any';}input.oninput=()=>{p[key]=input.value;};td.append(input);tr.append(td);}let td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.checked=p.available;check.onchange=()=>p.available=check.checked;td.append(check);tr.append(td);let del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{products.splice(i,1);show();};let cell=document.createElement('td');cell.append(del);tr.append(cell);$('rows').append(tr);});$('export').disabled=false;}function parse(){try{const r=TinyCSV.validate($('source').value);products=r.products;failed=!!r.errors.length;$('errors').textContent=r.errors.join('\\n');show();}catch(e){failed=true;$('errors').textContent=e.message;show();}}$('parse').onclick=parse;$('file').onchange=async e=>{if(!e.target.files[0])return;$('source').value=await e.target.files[0].text();parse();};$('blank').onclick=()=>{let i=1;while(products.some(p=>p.id==='T'+String(i).padStart(3,'0')))i++;products.push({id:'T'+String(i).padStart(3,'0'),name:'',category:'أخرى',price:'',oldPrice:null,image:'',available:true});show();};$('bulk').onclick=()=>{let n=Number($('percent').value);if(!Number.isFinite(n)||n< -100)return;for(const p of products){if(p.price!==''&&Number.isFinite(Number(p.price)))p.price=Math.round(Number(p.price)*(1+n/100)*100)/100;if(p.oldPrice!==null&&p.oldPrice!==''&&Number.isFinite(Number(p.oldPrice)))p.oldPrice=Math.round(Number(p.oldPrice)*(1+n/100)*100)/100;}show();};function link(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent=name;a.style.display='block';return a;}$('export').onclick=()=>{try{if(failed&&!confirm('بعض صفوف الاستيراد غير صالحة ولم تُحمّل. هل تريد تصدير الصفوف الحالية فقط؟'))return;let data=TinyCSV.encode(products),r=TinyCSV.validate(data);if(r.errors.length)throw Error(r.errors.join('\\n'));let a=link(new Blob([TinyCSV.encode(r.products)],{type:'text/csv;charset=utf-8'}),'products.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('errors').textContent='';}catch(e){$('errors').textContent=e.message;}};$('images').onchange=async e=>{working=true;$('publish').disabled=true;let out=$('downloads');for(const a of out.querySelectorAll('a'))URL.revokeObjectURL(a.href);out.replaceChildren();let errors=[],done=0;for(let f of e.target.files){let id=f.name.replace(/\\.[^.]+$/,'');let p=products.find(p=>p.id.toLowerCase()===id.toLowerCase());if(!p||!/^[a-z0-9_-]+$/i.test(p.id)){errors.push(f.name+' : كود غير مطابق أو غير صالح');continue;}try{let u=URL.createObjectURL(f),img=new Image();try{img.src=u;await img.decode();let scale=Math.min(1,800/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let blob=await new Promise(r=>canvas.toBlob(r,'image/webp',.82));if(!blob)throw Error('image');let name=p.id+(blob.type==='image/webp'?'.webp':'.png');p.image=name;pending.set(name,blob);out.append(link(blob,name));done++;}finally{URL.revokeObjectURL(u);}}catch{errors.push(f.name+' : تعذر ضغط الصورة');}}$('imgstatus').textContent='تم تجهيز '+done+' صورة. '+errors.join('؛ ');show();working=false;$('publish').disabled=!ready;};\nconst cfg=window.STORE_CONFIG||{};for(const [id,key] of [['brand','brand'],['whatsapp','whatsapp'],['ordermessage','orderMessage'],['location','location']])$(id).value=cfg[key]||'';$('waenabled').checked=cfg.whatsappEnabled!==false;$('saveconfig').onclick=()=>{let n=$('whatsapp').value.trim().replace(/[\\s()+-]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^01[0125]\\d{8}$/.test(n))n='20'+n.slice(1);if(n&&!/^[1-9]\\d{7,14}$/.test(n)){$('configstatus').textContent='أدخل رقم واتساب دولي صحيح';return}const next={brand:$('brand').value.trim()||'tinytoys.',whatsapp:n,currency:cfg.currency||'ج.م',whatsappEnabled:$('waenabled').checked,orderMessage:$('ordermessage').value.trim(),location:$('location').value.trim()};const a=link(new Blob(['window.STORE_CONFIG = '+JSON.stringify(next,null,2)+';\\n'],{type:'text/javascript'}),'config.js');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('configstatus').textContent='تم تجهيز الملف. أعد النشر لتطبيق الإعدادات.'};\nlet revision='';\nfunction currentConfig(){let n=$('whatsapp').value.trim().replace(/[\\s()+-]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^01[0125]\\d{8}$/.test(n))n='20'+n.slice(1);if(n&&!/^[1-9]\\d{7,14}$/.test(n))throw Error('رقم واتساب غير صالح');return {brand:$('brand').value.trim()||'tinytoys.',whatsapp:n,currency:cfg.currency||'ج.م',whatsappEnabled:$('waenabled').checked,orderMessage:$('ordermessage').value.trim(),location:$('location').value.trim()};}\nasync function api(action,data){const r=await fetch('/api/admin?action='+action,{method:data?'POST':'GET',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});let x;try{x=await r.json()}catch{throw Error('تعذر الاتصال أو انتهت الجلسة. رمز '+r.status)}if(!r.ok)throw Error(x.error||'تعذر الحفظ');return x;}\nasync function load(){try{const x=await api('snapshot');revision=x.revision;$('source').value=x.csv;parse();for(const [id,key] of [['brand','brand'],['whatsapp','whatsapp'],['ordermessage','orderMessage'],['location','location']])$(id).value=x.config[key]||'';$('waenabled').checked=x.config.whatsappEnabled!==false;ready=true;$('publish').disabled=false;$('publishstatus').textContent='تم تحميل أحدث بيانات GitHub.';}catch(e){$('publishstatus').textContent=e.message;}}\nfunction base64(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(blob);});}\n$('publish').onclick=async()=>{if(!ready||working)return;working=true;$('publish').disabled=true;const controls=[...document.querySelectorAll('input,textarea,button')].filter(e=>!e.disabled);controls.forEach(e=>e.disabled=true);try{if(failed)throw Error('صحح أخطاء الاستيراد أولاً');const csv=TinyCSV.encode(products),r=TinyCSV.validate(csv);if(r.errors.length)throw Error(r.errors.join('؛ '));if(!r.products.length&&!confirm('نشر كتالوج فارغ؟'))return;const config=currentConfig(),images=[];for(const [name,blob] of pending){if(products.some(p=>p.image===name))images.push({name,base64:await base64(blob)});}const data={revision,csv,config,images};if(new Blob([JSON.stringify(data)]).size>3800000)throw Error('حجم الدفعة كبير. انشر الصور على دفعات أصغر.');$('publishstatus').textContent='جاري الحفظ على GitHub…';const x=await api('publish',data);revision=x.revision;pending.clear();$('publishstatus').textContent='تم الحفظ على GitHub. انتظر نجاح النشر في Vercel. '+x.revision.slice(0,7);}catch(e){$('publishstatus').textContent=e.message;}finally{controls.forEach(e=>e.disabled=false);working=false;$('publish').disabled=!ready;}};load();\n</script></body></html>";
-const LOGIN = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TinyToys Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f5fa;color:#30283f;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;padding:20px}main{width:min(100%,390px);background:white;border:1px solid #e7e0ef;border-radius:24px;padding:30px}h1{text-align:center;color:#7662a0}p{color:#746585}input,button{width:100%;font:inherit;padding:14px;border-radius:12px;margin:8px 0}input{border:1px solid #ded7e8}button{background:#7662a0;color:white;border:0;cursor:pointer}small{color:#746585}.error{color:#a22645}</style><main><h1>tinytoys.</h1><h2>لوحة الإدارة 🔒</h2><p>ادخل كلمة المرور الخاصة بالمتجر.</p>__ERROR__<form method=\"post\" action=\"/api/admin?action=login\"><label for=\"pw\">كلمة المرور</label><input id=\"pw\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"512\" autofocus><button>تسجيل الدخول</button></form><small>دخول الإدارة فقط</small></main></html>";
-const enc = new TextEncoder();
-const headers = {'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
-const response=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8',...extra}});
-const redirect=(cookie)=>response(null,303,{'Location':'/admin',...(cookie?{'Set-Cookie':cookie}:{})});
-const cookie=(value,max)=>`tt_session=${value}; Path=/; Max-Age=${max}; HttpOnly; Secure; SameSite=Strict`;
-async function sign(secret,value){const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(value))),b=>b.toString(16).padStart(2,'0')).join('')}
-function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
-async function authorized(req,secret){const token=(req.headers.get('cookie')||'').match(/(?:^|;\s*)tt_session=([^;]+)/)?.[1]||'';const [exp,nonce,sig,...rest]=token.split('.');if(rest.length||!/^\d{10}$/.test(exp||'')||! /^[a-f0-9-]{36}$/.test(nonce||'')||! /^[a-f0-9]{64}$/.test(sig||'')||Number(exp)<=Date.now()/1000)return false;return equal(sig,await sign(secret,exp+'.'+nonce))}
-async function admin(req,env,action){const password=env.ADMIN_PASSWORD, secret=env.ADMIN_SESSION_SECRET;if(!password||password.length<12||!secret||secret.length<32)return response('Admin unavailable: configure secure environment secrets.',503);const signing=await sign(secret,password);if(action==='snapshot'||action==='publish'){const out=(obj,status=200)=>response(JSON.stringify(obj),status,{'Content-Type':'application/json; charset=utf-8'});if(!await authorized(req,signing))return out({error:'انتهت الجلسة، سجل الدخول مجدداً'},401);try{if(action==='snapshot'&&req.method==='GET')return out(await snapshot(env));if(action==='publish'&&req.method==='POST'){if(req.headers.get('origin')!==new URL(req.url).origin)return out({error:'Forbidden'},403);if(!req.headers.get('content-type')?.startsWith('application/json'))return out({error:'Invalid content type'},415);const body=await req.text();if(Buffer.byteLength(body)>3800000)return out({error:'حجم الدفعة كبير'},413);return out(await publish(env,JSON.parse(body)));}return out({error:'Method not allowed'},405)}catch(e){return out({error:e.publicMessage||'تعذر إتمام العملية. راجع إعدادات GitHub وحاول مجدداً.'},e.status||500)}}if(req.method==='POST'){if(req.headers.get('origin')!==new URL(req.url).origin)return response('Forbidden',403);if(action==='logout')return redirect(cookie('',0));if(action!=='login')return response('Not found',404);if(!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return response('Unsupported content type',415);const length=Number(req.headers.get('content-length')||0);if(length>4096)return response('Too large',413);const body=await req.text();if(body.length>4096)return response('Too large',413);const input=new URLSearchParams(body).get('password')||'';if(!equal(await sign(secret,input),signing))return response(LOGIN.replace('__ERROR__','<p class="error" role="alert">كلمة المرور غير صحيحة.</p>'),401);const value=Math.floor(Date.now()/1000+86400)+'.'+crypto.randomUUID();return redirect(cookie(value+'.'+await sign(signing,value),86400))}if(req.method!=='GET'&&req.method!=='HEAD')return response('Method not allowed',405);if(action==='login'||action==='logout')return redirect();if(action!=='home')return response('Not found',404);return response(await authorized(req,signing)?ADMIN:LOGIN.replace('__ERROR__',''),200)}
 
-export default async function handler(req,res){const action=typeof req.query.action==='string'?req.query.action:'home';const host=req.headers.host;const h=new Headers();for(const [k,v] of Object.entries(req.headers))if(v!==undefined)h.set(k,Array.isArray(v)?v.join(', '):v);let body;if(req.method==='POST'){if(typeof req.body==='string')body=req.body;else if(Buffer.isBuffer(req.body))body=req.body.toString();else if(req.body&&typeof req.body==='object')body=action==='publish'?JSON.stringify(req.body):new URLSearchParams(req.body).toString();else{let chunks=[];for await(const chunk of req){chunks.push(chunk);if(chunks.reduce((n,b)=>n+b.length,0)>(action==='publish'?3800000:4096)){res.statusCode=413;return res.end()}}body=Buffer.concat(chunks).toString()}}const r=await admin(new Request('https://'+host+'/admin/',{method:req.method,headers:h,body}),process.env,action);res.statusCode=r.status;for(const [k,v] of r.headers)res.setHeader(k,v);res.end(await r.text())}
+const ADMIN = String.raw`<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TinyToys Manager</title>
+  <style>
+    :root{
+      color-scheme:light;
+      --bg:#f7f5fa;
+      --card:#ffffff;
+      --accent:#7662a0;
+      --accent-2:#9077bf;
+      --ink:#30283f;
+      --muted:#796d88;
+      --line:#e8e1f0;
+      --soft:#f3eff8;
+      --danger:#a22645;
+      --success:#1f7a46;
+      --radius:22px;
+      font-family:system-ui,Tahoma,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--ink);scrollbar-width:none;-ms-overflow-style:none}
+    html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+    body{overflow-x:hidden}
+    main{max-width:1180px;margin:auto;padding:22px 14px 42px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    h1{margin:0;font-size:clamp(28px,4vw,44px);letter-spacing:-1px}
+    .lead{margin:8px 0 0;color:var(--muted);line-height:1.8;font-size:15px}
+    .stack{display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 10px 30px #30283f08}
+    .card h2{margin:0 0 16px;font-size:clamp(22px,3vw,34px)}
+    .muted{color:var(--muted)}
+    .grid2,.grid3{display:grid;gap:14px}
+    .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    label{display:block;font-weight:700;color:var(--ink)}
+    .hint{display:block;color:var(--muted);font-size:12px;margin-top:5px;font-weight:500}
+    input:not([type=checkbox]):not([type=file]),textarea,select{
+      width:100%;margin-top:7px;min-height:46px;border:1px solid #dad2e8;border-radius:14px;
+      padding:11px 13px;background:white;color:var(--ink);font:inherit
+    }
+    textarea{min-height:160px;resize:vertical;direction:ltr}
+    input:focus,textarea:focus,select:focus{outline:2px solid #baaadf;outline-offset:1px}
+    input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle}
+    .checkline{display:flex;align-items:center;gap:10px;padding-top:8px}
+    button{
+      font:inherit;border:0;border-radius:14px;cursor:pointer;min-height:46px;padding:11px 16px;
+      background:var(--accent);color:white;font-weight:700;transition:transform .15s ease,opacity .15s ease,background .15s ease
+    }
+    button:hover{background:#66518e}
+    button:active{transform:scale(.98)}
+    button.secondary{background:var(--soft);color:var(--accent)}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+    button:disabled{opacity:.45;cursor:default;transform:none}
+    .actions{display:flex;flex-wrap:wrap;gap:10px}
+    .scroll{overflow:auto;border:1px solid var(--line);border-radius:18px;background:white}
+    table{width:100%;border-collapse:collapse;min-width:1220px}
+    th,td{padding:10px 8px;border-bottom:1px solid #eee;text-align:right;vertical-align:top}
+    th{position:sticky;top:0;background:#f4f0f9;z-index:1;white-space:nowrap}
+    td input:not([type=checkbox]){min-width:95px;min-height:40px;padding:8px 10px;border-radius:10px}
+    td:nth-child(2) input{min-width:190px}
+    td:nth-child(6) input, td:nth-child(7) input, td:nth-child(10) input{min-width:170px}
+    td:last-child{width:82px}
+    .status{margin-top:10px;min-height:24px;line-height:1.6}
+    .status.error{color:var(--danger)}
+    .status.success{color:var(--success)}
+    .status.info{color:var(--muted)}
+    .summary-strip{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+    .pill{background:#f5f1fa;color:var(--accent);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+    .publish-box{display:flex;flex-direction:column;gap:10px}
+    .publish-box button{width:fit-content;min-width:250px}
+    .danger{background:#fff0f4;color:var(--danger);border:1px solid #f0c3d0}
+    .inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .count{font-size:13px;color:var(--muted)}
+    @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.publish-box button{width:100%}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>tinytoys. Manager</h1>
+        <p class="lead">لوحة إدارة سريعة للبازار — عدّل المنتجات والإعدادات والصور، ثم اضغط <strong>حفظ ونشر</strong>. ما عدناش محتاجين تنزيل ملفات يدوي طالما الحفظ المباشر شغال.</p>
+      </div>
+      <form method="post" action="/api/admin?action=logout">
+        <button type="submit" class="secondary">تسجيل الخروج</button>
+      </form>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>إعدادات المتجر والواتساب</h2>
+        <div class="grid2">
+          <label>اسم المتجر
+            <input id="brand" type="text" placeholder="tinytoys.">
+          </label>
+          <label>رقم واتساب لاستقبال الطلبات
+            <input id="whatsapp" type="tel" dir="ltr" placeholder="201012345678">
+            <span class="hint">هيظهر للعميل في زر الطلب عبر واتساب.</span>
+          </label>
+          <label>رسالة ختامية للطلب
+            <input id="ordermessage" type="text" placeholder="لو الطلب متاح، ياريت تأكيد الحجز.">
+          </label>
+          <label>مكان البازار
+            <input id="location" type="text" placeholder="مثال: النادي الأهلي - الشيخ زايد">
+          </label>
+        </div>
+        <label class="checkline"><input id="waenabled" type="checkbox"> <span>تفعيل استقبال الطلبات عبر واتساب</span></label>
+        <p id="configstatus" class="status info" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>استيراد المنتجات</h2>
+        <div class="grid2">
+          <label>استيراد ملف CSV
+            <input type="file" id="file" accept=".csv,text/csv,.tsv">
+            <span class="hint">لو جاي من Excel احفظ الملف بصيغة CSV UTF-8.</span>
+          </label>
+          <div class="inline" style="align-items:end;justify-content:flex-start">
+            <button id="parse" type="button">استيراد ومعاينة</button>
+            <button id="blank" type="button" class="secondary">إضافة منتج جديد</button>
+          </div>
+        </div>
+        <label>أو الصق البيانات من Excel مع صف العناوين
+          <textarea id="source" spellcheck="false">ID,Name,Category,Price,OldPrice,Image,Available
+T001,عربية ريموت,عربيات,150,180,T001.svg,TRUE
+T002,كاميرا فقاعات,ترفيهية,65,,T002.svg,TRUE</textarea>
+        </label>
+        <p id="errors" class="status" role="status"></p>
+      </section>
+
+      <section class="card">
+        <div class="inline" style="justify-content:space-between">
+          <h2 style="margin:0">المنتجات</h2>
+          <div class="count" id="count"></div>
+        </div>
+        <div class="inline" style="margin-bottom:12px">
+          <label style="margin:0">تعديل كل الأسعار بنسبة مئوية
+            <input id="percent" type="number" value="0" step="any" style="max-width:170px">
+          </label>
+          <button id="bulk" type="button" class="secondary">تطبيق النسبة</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>الكود</th><th>الاسم</th><th>التصنيف</th><th>السعر</th><th>السعر القديم</th><th>الصورة</th><th>الوصف</th><th>أقل عمر</th><th>أكبر عمر</th><th>صور إضافية ( | )</th><th>متاح</th><th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>رفع الصور</h2>
+        <div class="grid2">
+          <label>اختار صور المنتجات
+            <input id="images" type="file" accept="image/*" multiple>
+            <span class="hint">سمّي كل صورة بكود اللعبة: <strong>T001.jpg</strong> أو <strong>T001.png</strong>.</span>
+          </label>
+          <div>
+            <div class="summary-strip">
+              <span class="pill" id="imgcount">0 صور جاهزة للنشر</span>
+              <span class="pill" id="pendingcount">0 تعديل محلي</span>
+            </div>
+            <p id="imgstatus" class="status info" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card publish-box">
+        <h2>حفظ ونشر المتجر</h2>
+        <p class="muted" style="margin:0">زر واحد فقط هيحفظ الإعدادات والمنتجات والصور على GitHub، وبعدها Vercel هيعمل نشر تلقائي.</p>
+        <button id="publish" type="button" disabled>حفظ ونشر جميع التعديلات</button>
+        <p id="publishstatus" class="status info" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/csv.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let products = [];
+    let failed = false;
+    let ready = false;
+    let working = false;
+    let revision = '';
+    let baseline = '';
+    function stateKey(){return JSON.stringify([TinyCSV.encode(products),currentConfig()]);}
+    const pending = new Map();
+    const fields = ['id','name','category','price','oldPrice','image','description','minAge','maxAge','gallery'];
+
+    function setStatus(id, message, type = 'info') {
+      const node = $(id);
+      node.textContent = message || '';
+      node.className = 'status ' + type;
+    }
+
+    function updateCounters() {
+      $('count').textContent = products.length + ' منتجات';
+      $('imgcount').textContent = pending.size + ' صور جاهزة للنشر';
+      $('pendingcount').textContent = countDirty() + ' تعديل محلي';
+    }
+
+    function countDirty() {
+      let n = 0;
+      if (pending.size) n += pending.size;
+      try { if (baseline && stateKey() !== baseline) n += 1; } catch { n += 1; }
+      return n;
+    }
+
+    function normalizeEmpty(value) {
+      return value === '' ? '' : value;
+    }
+
+    function show() {
+      const rows = $('rows');
+      rows.replaceChildren();
+      products.forEach((p, i) => {
+        const tr = document.createElement('tr');
+        for (const key of fields) {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          input.value = p[key] ?? '';
+          input.setAttribute('aria-label', key + ' ' + (i + 1));
+          if (key === 'price' || key === 'oldPrice' || key === 'minAge' || key === 'maxAge') {
+            input.type = 'number';
+            input.min = '0';
+            input.step = 'any';
+          }
+          input.oninput = () => {
+            p[key] = normalizeEmpty(input.value);
+            updateCounters();
+          };
+          td.append(input);
+          tr.append(td);
+        }
+        const avail = document.createElement('td');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = !!p.available;
+        check.onchange = () => { p.available = check.checked; updateCounters(); };
+        avail.append(check);
+        tr.append(avail);
+
+        const action = document.createElement('td');
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'ghost danger';
+        del.textContent = 'حذف';
+        del.onclick = () => { products.splice(i, 1); show(); updateCounters(); };
+        action.append(del);
+        tr.append(action);
+        rows.append(tr);
+      });
+      updateCounters();
+    }
+
+    function parse() {
+      try {
+        const result = TinyCSV.validate($('source').value);
+        products = result.products;
+        failed = !!result.errors.length;
+        setStatus('errors', result.errors.join('\n'), failed ? 'error' : 'success');
+        if (!failed && products.length) setStatus('errors', 'تم استيراد البيانات بنجاح ويمكنك تعديلها الآن.', 'success');
+        show();
+      } catch (e) {
+        failed = true;
+        setStatus('errors', e.message, 'error');
+        show();
+      }
+    }
+
+    function currentConfig() {
+      let n = $('whatsapp').value.trim().replace(/[\s()+-]/g,'');
+      if (n.startsWith('00')) n = n.slice(2);
+      if (/^01[0125]\d{8}$/.test(n)) n = '20' + n.slice(1);
+      if (n && !/^[1-9]\d{7,14}$/.test(n)) throw Error('رقم واتساب غير صالح');
+      return {
+        brand: $('brand').value.trim() || 'tinytoys.',
+        whatsapp: n,
+        currency: (window.STORE_CONFIG && window.STORE_CONFIG.currency) || 'ج.م',
+        whatsappEnabled: $('waenabled').checked,
+        orderMessage: $('ordermessage').value.trim(),
+        location: $('location').value.trim()
+      };
+    }
+
+    async function api(action, data) {
+      const r = await fetch('/api/admin?action=' + action, {
+        method: data ? 'POST' : 'GET',
+        cache: 'no-store',
+        headers: data ? { 'Content-Type': 'application/json' } : {},
+        body: data ? JSON.stringify(data) : undefined
+      });
+      let out;
+      try { out = await r.json(); }
+      catch { throw Error('تعذر الاتصال أو انتهت الجلسة. رمز ' + r.status); }
+      if (!r.ok) throw Error(out.error || 'تعذر تنفيذ العملية');
+      return out;
+    }
+
+    function base64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function load() {
+      try {
+        const snap = await api('snapshot');
+        revision = snap.revision;
+        $('source').value = snap.csv;
+        parse();
+        for (const [id,key] of [['brand','brand'],['whatsapp','whatsapp'],['ordermessage','orderMessage'],['location','location']]) $(id).value = snap.config[key] || '';
+        $('waenabled').checked = snap.config.whatsappEnabled !== false;
+        ready = true;
+        baseline = stateKey();
+        $('publish').disabled = false;
+        setStatus('publishstatus', 'تم تحميل أحدث بيانات GitHub. عدّل ثم اضغط حفظ ونشر.', 'success');
+        setStatus('configstatus', 'الإعدادات دي هتتحفظ تلقائياً مع زر الحفظ الرئيسي.', 'info');
+        updateCounters();
+      } catch (e) {
+        setStatus('publishstatus', e.message, 'error');
+      }
+    }
+
+    $('parse').onclick = parse;
+    $('file').onchange = async (e) => {
+      if (!e.target.files[0]) return;
+      $('source').value = await e.target.files[0].text();
+      parse();
+    };
+
+    $('blank').onclick = () => {
+      let i = 1;
+      while (products.some((p) => p.id === 'T' + String(i).padStart(3,'0'))) i++;
+      products.push({ id:'T' + String(i).padStart(3,'0'), name:'', category:'أخرى', price:'', oldPrice:'', image:'', description:'', minAge:'', maxAge:'', gallery:'', available:true });
+      show();
+      updateCounters();
+    };
+
+    $('bulk').onclick = () => {
+      const n = Number($('percent').value);
+      if (!Number.isFinite(n) || n < -100) return;
+      for (const p of products) {
+        if (p.price !== '' && Number.isFinite(Number(p.price))) p.price = Math.round(Number(p.price) * (1 + n / 100) * 100) / 100;
+        if (p.oldPrice !== null && p.oldPrice !== '' && Number.isFinite(Number(p.oldPrice))) p.oldPrice = Math.round(Number(p.oldPrice) * (1 + n / 100) * 100) / 100;
+      }
+      show();
+      updateCounters();
+    };
+
+    $('images').onchange = async (e) => {
+      working = true;
+      $('publish').disabled = true;
+      let errors = [];
+      let done = 0;
+      for (const file of e.target.files) {
+        const id = file.name.replace(/\.[^.]+$/, '');
+        const p = products.find((x) => x.id.toLowerCase() === id.toLowerCase());
+        if (!p || !/^[a-z0-9_-]+$/i.test(p.id)) {
+          errors.push(file.name + ' : كود غير مطابق أو غير صالح');
+          continue;
+        }
+        try {
+          const u = URL.createObjectURL(file);
+          const img = new Image();
+          try {
+            img.src = u;
+            await img.decode();
+            const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', .82));
+            if (!blob) throw Error('image');
+            const name = p.id + (blob.type === 'image/webp' ? '.webp' : '.png');
+            p.image = name;
+            pending.set(name, blob);
+            done++;
+          } finally {
+            URL.revokeObjectURL(u);
+          }
+        } catch {
+          errors.push(file.name + ' : تعذر ضغط الصورة');
+        }
+      }
+      setStatus('imgstatus', 'تم تجهيز ' + done + ' صورة.' + (errors.length ? ' ' + errors.join('؛ ') : ''), errors.length ? 'error' : 'success');
+      show();
+      updateCounters();
+      working = false;
+      $('publish').disabled = !ready;
+    };
+
+    $('publish').onclick = async () => {
+      if (!ready || working) return;
+      working = true;
+      $('publish').disabled = true;
+      const controls = [...document.querySelectorAll('input,textarea,button')].filter((node) => !node.disabled && node.id !== 'publish');
+      controls.forEach((node) => { node.disabled = true; });
+      try {
+        if (failed) throw Error('صحح أخطاء الاستيراد أولاً');
+        const csv = TinyCSV.encode(products);
+        const validated = TinyCSV.validate(csv);
+        if (validated.errors.length) throw Error(validated.errors.join('؛ '));
+        const config = currentConfig();
+        const images = [];
+        for (const [name, blob] of pending) {
+          if (products.some((p) => p.image === name)) images.push({ name, base64: await base64(blob) });
+        }
+        const data = { revision, csv, config, images };
+        if (new Blob([JSON.stringify(data)]).size > 3800000) throw Error('حجم الدفعة كبير. انشر الصور على دفعات أصغر.');
+        setStatus('publishstatus', 'جاري الحفظ على GitHub…', 'info');
+        const result = await api('publish', data);
+        revision = result.revision;
+        pending.clear();
+        baseline = stateKey();
+        setStatus('publishstatus', 'تم الحفظ على GitHub. النشر على Vercel لم يتم التحقق منه بعد. الإصدار: ' + result.revision.slice(0,7), 'success');
+        setStatus('configstatus', 'تم حفظ إعدادات المتجر والواتساب ضمن آخر نشر.', 'success');
+        setStatus('imgstatus', 'لا توجد صور معلقة حالياً.', 'info');
+        updateCounters();
+      } catch (e) {
+        setStatus('publishstatus', e.message, 'error');
+      } finally {
+        controls.forEach((node) => { node.disabled = false; });
+        working = false;
+        $('publish').disabled = !ready;
+      }
+    };
+
+    for(const id of ['brand','whatsapp','ordermessage','location','waenabled']) $(id).addEventListener('input',updateCounters);
+    load();
+  </script>
+</body>
+</html>`;
+
+const LOGIN = String.raw`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TinyToys Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f5fa;color:#30283f;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;padding:20px}main{width:min(100%,390px);background:white;border:1px solid #e7e0ef;border-radius:24px;padding:30px}h1{text-align:center;color:#7662a0}p{color:#746585}input,button{width:100%;font:inherit;padding:14px;border-radius:12px;margin:8px 0}input{border:1px solid #ded7e8}button{background:#7662a0;color:white;border:0;cursor:pointer}small{color:#746585}.error{color:#a22645}</style><main><h1>tinytoys.</h1><h2>لوحة الإدارة 🔒</h2><p>ادخل كلمة المرور الخاصة بالمتجر.</p>__ERROR__<form method="post" action="/api/admin?action=login"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required maxlength="512" autofocus><button>تسجيل الدخول</button></form><small>دخول الإدارة فقط</small></main></html>`;
+
+const enc = new TextEncoder();
+const headers = {
+  'Cache-Control': 'private, no-store, max-age=0',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Referrer-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+};
+const response = (body, status = 200, extra = {}) => new Response(body, { status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', ...extra } });
+const redirect = (cookieValue) => response(null, 303, { 'Location': '/admin', ...(cookieValue ? { 'Set-Cookie': cookieValue } : {}) });
+const cookie = (value, max) => `tt_session=${value}; Path=/; Max-Age=${max}; HttpOnly; Secure; SameSite=Strict`;
+
+async function sign(secret, value) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(value))), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function authorized(req, secret) {
+  const token = (req.headers.get('cookie') || '').match(/(?:^|;\s*)tt_session=([^;]+)/)?.[1] || '';
+  const [exp, nonce, sig, ...rest] = token.split('.');
+  if (rest.length || !/^\d{10}$/.test(exp || '') || !/^[a-f0-9-]{36}$/.test(nonce || '') || !/^[a-f0-9]{64}$/.test(sig || '') || Number(exp) <= Date.now() / 1000) return false;
+  return equal(sig, await sign(secret, exp + '.' + nonce));
+}
+
+async function admin(req, env, action) {
+  const password = env.ADMIN_PASSWORD;
+  const secret = env.ADMIN_SESSION_SECRET;
+  if (!password || password.length < 12 || !secret || secret.length < 32) return response('Admin unavailable: configure secure environment secrets.', 503);
+  const signing = await sign(secret, password);
+
+  if (action === 'snapshot' || action === 'publish') {
+    const out = (obj, status = 200) => response(JSON.stringify(obj), status, { 'Content-Type': 'application/json; charset=utf-8' });
+    if (!await authorized(req, signing)) return out({ error: 'انتهت الجلسة، سجل الدخول مجدداً' }, 401);
+    try {
+      if (action === 'snapshot' && req.method === 'GET') return out(await snapshot(env));
+      if (action === 'publish' && req.method === 'POST') {
+        if (req.headers.get('origin') !== new URL(req.url).origin) return out({ error: 'Forbidden' }, 403);
+        if (!req.headers.get('content-type')?.startsWith('application/json')) return out({ error: 'Invalid content type' }, 415);
+        const body = await req.text();
+        if (Buffer.byteLength(body) > 3800000) return out({ error: 'حجم الدفعة كبير' }, 413);
+        return out(await publish(env, JSON.parse(body)));
+      }
+      return out({ error: 'Method not allowed' }, 405);
+    } catch (e) {
+      return out({ error: e.publicMessage || 'تعذر إتمام العملية. راجع إعدادات GitHub وحاول مجدداً.' }, e.status || 500);
+    }
+  }
+
+  if (req.method === 'POST') {
+    if (req.headers.get('origin') !== new URL(req.url).origin) return response('Forbidden', 403);
+    if (action === 'logout') return redirect(cookie('', 0));
+    if (action !== 'login') return response('Not found', 404);
+    if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) return response('Unsupported content type', 415);
+    const length = Number(req.headers.get('content-length') || 0);
+    if (length > 4096) return response('Too large', 413);
+    const body = await req.text();
+    if (body.length > 4096) return response('Too large', 413);
+    const input = new URLSearchParams(body).get('password') || '';
+    if (!equal(await sign(secret, input), signing)) return response(LOGIN.replace('__ERROR__', '<p class="error" role="alert">كلمة المرور غير صحيحة.</p>'), 401);
+    const value = Math.floor(Date.now() / 1000 + 86400) + '.' + crypto.randomUUID();
+    return redirect(cookie(value + '.' + await sign(signing, value), 86400));
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') return response('Method not allowed', 405);
+  if (action === 'login' || action === 'logout') return redirect();
+  if (action !== 'home') return response('Not found', 404);
+  return response(await authorized(req, signing) ? ADMIN : LOGIN.replace('__ERROR__', ''), 200);
+}
+
+export default async function handler(req, res) {
+  const action = typeof req.query.action === 'string' ? req.query.action : 'home';
+  const host = req.headers.host;
+  const h = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) h.set(k, Array.isArray(v) ? v.join(', ') : v);
+  let body;
+  if (req.method === 'POST') {
+    if (typeof req.body === 'string') body = req.body;
+    else if (Buffer.isBuffer(req.body)) body = req.body.toString();
+    else if (req.body && typeof req.body === 'object') body = action === 'publish' ? JSON.stringify(req.body) : new URLSearchParams(req.body).toString();
+    else {
+      const chunks = [];
+      for await (const chunk of req) {
+        chunks.push(chunk);
+        if (chunks.reduce((n, b) => n + b.length, 0) > (action === 'publish' ? 3800000 : 4096)) {
+          res.statusCode = 413;
+          return res.end();
+        }
+      }
+      body = Buffer.concat(chunks).toString();
+    }
+  }
+  const r = await admin(new Request('https://' + host + '/admin/', { method: req.method, headers: h, body }), process.env, action);
+  res.statusCode = r.status;
+  for (const [k, v] of r.headers) res.setHeader(k, v);
+  res.end(await r.text());
+}

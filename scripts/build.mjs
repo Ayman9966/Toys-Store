@@ -1,0 +1,24 @@
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import '../public/csv.js';
+const origin=new URL(process.env.SITE_URL||'https://toys-store-omega.vercel.app').origin;
+const config={window:{}};vm.runInNewContext(await fs.readFile('public/config.js','utf8'),config,{timeout:1000});
+const cfg=config.window.STORE_CONFIG||{};
+const brand=String(cfg.brand||'tinytoys.');
+const {products,errors}=TinyCSV.validate(await fs.readFile('public/products.csv','utf8'));
+if(errors.length)throw Error(errors.join('\n'));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+const pathFor=p=>'/p/'+Buffer.from(p.id).toString('hex')+'.html';
+const image=p=>{if(!p?.image)return origin+'/images/social-preview.jpg';if(/^https?:\/\//i.test(p.image))return p.image;if(/^[\w.-]+(?:\/[\w.-]+)*$/.test(p.image)&&!p.image.includes('..'))return origin+'/images/'+p.image.replace(/^images\//,'');return origin+'/images/social-preview.jpg'};
+const desc=`اكتشف ألعاب الأطفال والهدايا في ${brand}. تصفح الصور والأسعار، اختار هديتك${cfg.location?' واستلم من '+cfg.location:''}.`;
+const title=`${brand} | ألعاب أطفال وهدايا البازار`;
+const html=await fs.readFile('public/index.html','utf8');
+await fs.rm('dist',{recursive:true,force:true});await fs.cp('public','dist',{recursive:true});await fs.mkdir('dist/p',{recursive:true});
+const tags=(t,d,url,img,type,structured)=>`<base href="/"><link rel="canonical" href="${esc(url)}"><link rel="icon" type="image/png" href="/images/favicon.png"><link rel="apple-touch-icon" href="/images/favicon.png"><meta name="description" content="${esc(d)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="${type}"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brand)}"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(img)}"><script type="application/ld+json">${json(structured)}</script>`;
+const list=products.map(p=>`<article class="product"><a href="${pathFor(p)}"><img loading="lazy" src="${esc(image(p))}" alt="${esc(p.name)}"><h3 class="name">${esc(p.name)}</h3></a><strong>${esc(p.price)} ${esc(cfg.currency||'ج.م')}</strong></article>`).join('');
+function page(p){const url=origin+(p?pathFor(p):'/');const t=p?`${p.name} | ${brand}`:title;const d=p?`${p.description||p.name} — ${p.price} ${cfg.currency||'ج.م'} · ${p.available?'متوفر':'نفد المخزون'}`:desc;const img=p&&!/\.svg(?:$|\?)/i.test(image(p))?image(p):origin+'/images/social-preview.jpg';const structured=p?{'@context':'https://schema.org','@type':'Product',name:p.name,sku:p.id,image:image(p),description:d,offers:{'@type':'Offer',url,price:p.price,priceCurrency:'EGP',availability:'https://schema.org/'+(p.available?'InStock':'OutOfStock')}}:{'@context':'https://schema.org','@type':'WebSite',name:brand,url:origin+'/'};let out=html.replace(/<title>.*?<\/title>/,`<title>${esc(t)}</title>${tags(t,d,url,img,p?'product':'website',structured)}`).replace('<div class="brand" dir="ltr">tinytoys.','<div class="brand" dir="ltr">'+esc(brand)).replace('<div id="products" class="grid"></div>',`<div id="products" class="grid">${list}</div>`).replace('جاري تحميل الألعاب…','');if(p)out=out.replace('<body>','<body data-product="'+esc(p.id)+'">').replace('<h1>اللعب أحلى هنا!</h1>',`<h1>${esc(p.name)}</h1>`).replace('ألعاب لكل الأعمار ولكل ميزانية.',esc(d));return out;}
+await fs.writeFile('dist/index.html',page());for(const p of products)await fs.writeFile('dist'+pathFor(p),page(p));
+await fs.writeFile('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/',...products.map(pathFor)].map(path=>`<url><loc>${esc(origin+path)}</loc></url>`).join('')}</urlset>`);
+await fs.writeFile('dist/robots.txt',`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`);
+console.log('SEO build:',products.length,'products',origin);
