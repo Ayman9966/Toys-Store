@@ -1,6 +1,6 @@
 window.STORE_CONFIG = {
   "brand": "Toy Store",
-  "whatsapp": "",
+  "whatsapp": "201096244299",
   "currency": "ج.م",
   "orderMessage": "هل الطلب متاح للاستلام؟",
   "location": "",
