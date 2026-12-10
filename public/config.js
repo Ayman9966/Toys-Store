@@ -1,5 +1,5 @@
 window.STORE_CONFIG = {
-  "brand": "tinytoys.",
+  "brand": "Toy Store",
   "whatsapp": "",
   "currency": "ج.م",
   "orderMessage": "هل الطلب متاح للاستلام؟",
