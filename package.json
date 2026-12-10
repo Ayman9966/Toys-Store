@@ -1,1 +1,6 @@
-{"name":"tinytoys","version":"3.3.0","private":true,"type":"module"}
+{
+  "name": "tinytoys",
+  "version": "3.4.0",
+  "private": true,
+  "type": "module"
+}
