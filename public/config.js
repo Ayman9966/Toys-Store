@@ -3,6 +3,6 @@ window.STORE_CONFIG = {
   "whatsapp": "201096244299",
   "currency": "ج.م",
   "orderMessage": "هل الطلب متاح للاستلام؟",
-  "location": "",
+  "location": "Ahly - Sheikh Zayed",
   "whatsappEnabled": true
 };
